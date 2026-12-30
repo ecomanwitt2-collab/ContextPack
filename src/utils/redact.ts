@@ -1,7 +1,7 @@
 import type { Finding } from '../types'
 
 const MASK = '[REDACTED]'
-// shortcut: known token shapes and quoted assignments only (unquoted YAML/ini values slip through), add patterns as real misses show up.
+// shortcut: known token shapes, quoted assignments, and unquoted `key: value` lines in config files only, add patterns as real misses show up.
 // A named group `keep` survives masking.
 const PATTERNS: [string, RegExp][] = [
   ['Private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g],
@@ -16,10 +16,14 @@ const PATTERNS: [string, RegExp][] = [
   ['Assigned secret', /(?<keep>(?:api[_-]?key|secret|passwd|password|token|client[_-]?secret)["']?\s*[:=]\s*["'])(?!\[REDACTED\]|\$\{)[^"'\s]{8,}(?=["'])/gi],
 ]
 
-export function redact(input: string): { text: string; findings: Finding[] } {
+// Unquoted values only in config files: in code they are expressions such as `token = getToken()`.
+const CONFIG_FILE = /(\.(ya?ml|ini|cfg|conf|properties|toml|sh|env)|(^|\/)(\.env\.[^/]*|Dockerfile))(\.(example|sample|template))?$/i
+const UNQUOTED: [string, RegExp] = ['Assigned secret', /(?<keep>^[ \t]*(?:-[ \t]+)?(?:(?:export|ENV)[ \t]+)?[\w.-]*(?:password|passwd|pwd|secret|token|api[_-]?key|(?:secret|access)[_-]?key)[ \t]*[:=][ \t]*)(?!(?:true|false|null|none)[ \t]*(?:#|\r?$))(?![\s"'$\[{<|>*&!%#])[^\r\n]{3,}?(?=[ \t]*(?:[ \t]#.*)?\r?$)/gim]
+
+export function redact(input: string, path = ''): { text: string; findings: Finding[] } {
   const findings: Finding[] = []
   let text = input
-  for (const [type, re] of PATTERNS) {
+  for (const [type, re] of CONFIG_FILE.test(path) ? [...PATTERNS, UNQUOTED] : PATTERNS) {
     text = text.replace(re, (...args) => {
       const match: string = args[0]
       const last = args.at(-1)

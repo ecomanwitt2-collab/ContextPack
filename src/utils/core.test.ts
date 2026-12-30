@@ -55,6 +55,16 @@ describe('redact', () => {
     expect(r.text).not.toContain('abc\n')
     expect(r.findings.map((f) => f.line)).toEqual([1, 4])
   })
+  it('masks unquoted values in config files only', () => {
+    const yml = 'db:\r\n  password: hunter2  # prod\r\n  - POSTGRES_PASSWORD=p@ss word\r\nexport API_KEY=abc123def\r\n'
+    const r = redact(yml, 'docker-compose.yml')
+    expect(r.text).toBe('db:\r\n  password: [REDACTED]  # prod\r\n  - POSTGRES_PASSWORD=[REDACTED]\r\nexport API_KEY=[REDACTED]\r\n')
+    expect(r.findings.map((f) => f.line)).toEqual([2, 3, 4])
+    for (const p of ['.env.example', 'a/app.properties', 'Dockerfile']) expect(redact('token=abc123', p).findings, p).toHaveLength(1)
+    const safe = 'password: ${DB_PASSWORD}\ntoken: ${{ secrets.T }}\nsecret:\n  name: x\ntoken_url: http://x\nrequire_password: true\npassword_file: /run/x'
+    expect(redact(safe, 'a.yaml')).toEqual({ text: safe, findings: [] })
+    expect(redact('password = get_password', 'a.py').findings).toEqual([])
+  })
   it('leaves ordinary code alone', () => {
     const code = 'const token = getToken()\nimport x from "task-runner-with-a-long-name"\nconst secret = process.env.SECRET'
     expect(redact(code)).toEqual({ text: code, findings: [] })

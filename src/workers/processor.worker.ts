@@ -10,7 +10,7 @@ async function processFile({ path, file }: SourceFile): Promise<Processed> {
   try {
     const bytes = new Uint8Array(await file.arrayBuffer())
     if (bytes.subarray(0, 8000).includes(0)) return skip('binary content')
-    const { text, findings } = redact(new TextDecoder().decode(bytes))
+    const { text, findings } = redact(new TextDecoder().decode(bytes), path)
     // empty allow and deny lists: treat strings like <|endoftext|> as ordinary text instead of throwing
     return { path, text, findings, tokens: encoder.encode(text, [], []).length }
   } catch {
