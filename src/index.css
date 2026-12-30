@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-ground: #141b24;
+  --color-panel: #1c2531;
+  --color-edge: #324052;
+  --color-ink: #e8eef6;
+  --color-muted: #97a7ba;
+  --color-tape: #f2b544;
+  --color-alarm: #ff8473;
+}
+
+body { background: var(--color-ground); color: var(--color-ink); color-scheme: dark; }
+input[type='checkbox'] { accent-color: var(--color-tape); }
+:focus-visible { outline: 2px solid var(--color-tape); outline-offset: 2px; }
