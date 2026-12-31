@@ -5,6 +5,7 @@ import FolderDropzone from './components/FolderDropzone'
 import { useProject } from './hooks/useProject'
 import type { Format } from './types'
 import { buildOutput } from './utils/export'
+import { REPORT_URL } from './utils/report'
 
 const PREVIEW_CHARS = 20_000
 const SETTINGS = 'contextpack.settings'
@@ -70,7 +71,10 @@ export default function App() {
     <div className="mx-auto max-w-[1500px] p-4 pb-0">
       <header className="flex flex-wrap items-center justify-between gap-3 pb-4">
         <h1 className="text-xl font-bold tracking-tight">ContextPack</h1>
-        {project.name && <FolderDropzone compact onFolder={project.load} />}
+        <div className="flex items-center gap-4">
+          <a href={REPORT_URL} target="_blank" rel="noopener noreferrer" className="text-sm text-muted underline">Report a bug (no secrets)</a>
+          {project.name && <FolderDropzone compact onFolder={project.load} />}
+        </div>
       </header>
 
       {!project.name ? <FolderDropzone compact={false} onFolder={project.load} /> : (
